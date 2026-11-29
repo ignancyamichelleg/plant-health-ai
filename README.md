@@ -982,7 +982,7 @@ complementary workstreams:
 |---|---|
 | Person 1 - Ignancya Michelle George | Dataset acquisition, validation, training pipeline, experiment tracking and official training experiments |
 | Person 2 - Juan Sebastian Ramirez Acuña | MobileNetV2 implementation, inference predictor, FastAPI, responsive web interface, Docker deployment, integration validation, reproducibility verification, API security improvements and integrated documentation |
-| Person 3 - Ferdous Pathan | Model evaluation, monitoring configuration, operational alerts, reporting, incident simulation and CI integration |
+| Person 3 - Ferdous Pathan | Model evaluation and selection (per-class metrics, quality slices, one-time test-set guard), monitoring configuration and thresholds, operational alerts and response plan, monitoring report, incident simulation, GitHub Actions CI workflow, Makefile monitoring and evaluation targets, and the architecture diagram |
 
 The final implementation integrates contributions across
 all three workstreams.
@@ -1000,9 +1000,12 @@ weights through TensorFlow/Keras. The pretrained backbone
 is an external resource rather than a model trained from
 scratch by the project team.
 
-AI-assisted tools, including OpenAI ChatGPT, were used during
-project development to support code validation, debugging
-and implementation refinement. The project implementation
+AI-assisted tools were used during project development.
+OpenAI ChatGPT was used to support code validation, debugging
+and implementation refinement. Anthropic Claude was used to
+draft and test the evaluation, monitoring and CI code
+(`evaluate.py`, `monitoring/`, the CI workflow) and the
+architecture diagram. The project implementation
 was tested and verified by the contributors, and all reported
 experimental results are based on actual executions and
 recorded outputs.
