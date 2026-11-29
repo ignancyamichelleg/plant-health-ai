@@ -168,13 +168,6 @@ git clone https://github.com/ignancyamichelleg/plant-health-ai.git
 cd plant-health-ai
 ```
 
-Until the final team integration into the default branch
-is completed, switch to the integrated project branch:
-
-```bash
-git switch p2/mobilenet-and-serving
-```
-
 Create and activate a Python virtual environment:
 
 ```bash
@@ -222,6 +215,19 @@ was used to verify installation and execution.
 Verification used Python 3.11.18 on macOS with Apple Silicon.
 Dependencies were installed into a new virtual environment
 rather than copied from the original environment.
+
+A second fresh-clone check was run on the merged `main`
+branch (commit `6e74b07`) after final integration, using a
+new Python 3.11 virtual environment:
+
+| Verification | Observed result |
+|---|---|
+| Static code checks (`ruff check .`) | Passed |
+| Automated tests (`pytest -q`) | 82/82 passed |
+| Dataset download and validation | Passed, 1,295 images |
+| Selected model SHA-256 fingerprints | Matched the values in Section 7 |
+| Validation re-evaluation of baseline_cnn | Macro-F1 0.849, accuracy 0.850 |
+| One-time test-set guard | Refused a second test evaluation |
 
 These results establish reproducibility of the tested
 installation, dataset acquisition and inference workflow
