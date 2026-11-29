@@ -136,9 +136,21 @@ used for fitting model parameters, validation data for model
 comparison and selection, and test data for final held-out
 assessment.
 
-The validation pipeline checks data integrity, class
-consistency, image quality and cross-split duplication
-to reduce data leakage risk.
+The validation pipeline uses a Pandera-based manifest
+schema to verify unique file paths, permitted partitions
+and class labels, positive file sizes, minimum dimensions,
+RGB channel count, brightness and Laplacian-based sharpness.
+
+SHA-256 fingerprints identify byte-identical files across
+dataset partitions. Cross-partition duplicates are treated
+as validation errors, while within-partition duplicates
+are reported as warnings. Class balance is assessed
+independently within each partition.
+
+Validation generates a structured report and returns a
+non-zero exit code when errors are detected. These checks
+reduce leakage risk but do not exclude visually similar
+images that have been resized, recompressed or modified.
 
 The verified dataset validation report covers all 1,295
 images and records no validation issues or warnings.
@@ -345,13 +357,42 @@ python -m plant_health.models.evaluate \
 python -m plant_health.models.evaluate --select
 ```
 
-The final held-out test evaluation is protected by an
-explicit final-evaluation flag and a local evaluation
-record. It should be performed only once on the selected
-model as a coordinated team activity.
+### Final held-out test evaluation
 
-The validation results above must not be interpreted as
-held-out test performance.
+Following validation-based model selection, the selected
+baseline CNN was evaluated on the original held-out test
+partition.
+
+| Metric | Validation | Held-out test |
+|---|---:|---:|
+| Images | 133 | 128 |
+| Accuracy | 84.96% | 83.59% |
+| Macro-F1 | 84.89% | 83.25% |
+| Minimum class recall | 77.78% | 67.44% |
+
+The selected model correctly classified 107 of 128 test
+images. Test accuracy and macro-F1 were respectively
+1.37 and 1.63 percentage points below validation results.
+
+| Class | Validation recall | Test recall |
+|---|---:|---:|
+| Angular leaf spot | 84.09% | 90.70% |
+| Bean rust | 77.78% | 67.44% |
+| Healthy | 93.18% | 92.86% |
+
+These results provide a separate assessment of performance
+on the original test partition. They do not establish
+generalization to external field populations.
+
+Recorded evaluation evidence:
+
+- [Held-out test report](reports/eval_baseline_cnn_test.json)
+- [Test misclassifications](reports/misclassified_baseline_cnn_test.csv)
+- [Final evaluation record](reports/test_evaluation_done.json)
+
+The official test evaluation has been completed. Review
+the recorded outputs rather than repeating the evaluation
+or removing the existing evaluation lock.
 
 ### Failure analysis
 
@@ -367,13 +408,35 @@ Per-class results, confusion matrices, misclassified examples
 and image-quality slices are available in the evaluation
 outputs under `reports/`.
 
-These analyses identify potential failure modes but do not
+On the held-out test partition, 21 images were
+misclassified. Twelve errors involved confusion between
+the two disease classes, accounting for 57.14% of all
+test errors.
+
+Bean rust remained the weakest class: nine bean rust
+images were classified as angular leaf spot and five
+as healthy. Its recall decreased by 10.34 percentage
+points relative to validation.
+
+Mean test confidence was 87.51% for correct predictions
+and 68.15% for incorrect predictions. One incorrect
+bean rust prediction was classified as healthy with
+approximately 97.80% confidence.
+
+These observations reinforce that prediction confidence
+does not guarantee correctness. The error and quality-slice
+analyses identify potential failure modes but do not
 establish causal relationships between image quality and
 classification errors.
 
-The final-evaluation guard is local to the evaluation
-environment. It does not prevent repeated test evaluation
-across independent machines or repository checkouts.
+The evaluation CLI requires an explicit final-evaluation
+flag for test assessment and refuses execution when the
+local evaluation lock exists.
+
+This is a procedural safeguard against accidental repeated
+evaluation. It does not independently enforce selection
+of the validation winner or prevent repeated evaluation
+if the lock is removed or absent in another environment.
 
 ## 7. Model artifacts and provenance
 
@@ -765,6 +828,23 @@ Four operational alerts were triggered:
 All degraded inputs were flagged as low quality despite
 the increase in model confidence.
 
+The dark-only simulation applies a brightness multiplier
+of 0.15 without Gaussian blurring. Because Laplacian
+variance is sensitive to image contrast, darkening can
+also reduce measured sharpness. Under ideal linear
+intensity scaling, the variance scales with the square
+of the intensity multiplier.
+
+The theoretical reduction of 97.75% is consistent with
+the observed median sharpness reduction of approximately
+97.62%. The comparison is illustrative rather than exact,
+because the traffic phases use independently sampled
+images and JPEG encoding.
+
+Brightness and sharpness alerts should therefore not be
+interpreted as independent evidence of degradation or
+as proof of physical image blur.
+
 This experiment demonstrates the importance of input
 quality monitoring alongside confidence-based checks.
 It does not establish real-world drift detection accuracy.
@@ -873,6 +953,21 @@ Successful local testing does not establish successful
 hosted GitHub Actions execution. Remote CI results must
 be verified against the final integrated revision.
 
+### Post-integration CI verification
+
+The complete implementation was integrated into the default
+branch through pull request #3 at commit
+`6e74b07550cb30cb376ad06115b8563b617c9bdf`.
+
+The subsequent hosted CI workflow completed successfully,
+including the lint-and-test and Docker build jobs.
+
+- [Implementation integration PR](https://github.com/ignancyamichelleg/plant-health-ai/pull/3)
+- [Successful post-integration CI](https://github.com/ignancyamichelleg/plant-health-ai/actions/runs/46232533407)
+
+Subsequent documentation-only revisions are tracked
+separately through the repository commit history.
+
 ## 12. Makefile commands
 
 | Command | Purpose |
@@ -935,6 +1030,12 @@ plant-health-ai/
 
 - The model supports only three predefined bean leaf
   categories and is not a general plant disease detector.
+- Held-out evaluation covers 128 images from the original
+  dataset, rather than an independent external field dataset.
+- Bean rust recall remains a particular limitation, reaching
+  67.44% on the held-out test partition.
+- The official model comparison does not establish
+  performance variability across repeated training seeds.
 - Model confidence does not guarantee prediction accuracy.
 - Quality thresholds cannot identify every unreliable or
   out-of-distribution input.
@@ -986,7 +1087,7 @@ complementary workstreams:
 
 | Workstream | Primary responsibilities |
 |---|---|
-| Person 1 - Ignancya Michelle George | Dataset acquisition, validation, training pipeline, experiment tracking and official training experiments |
+| Person 1 - Ignancya Michelle George | Dataset acquisition, validation, training pipeline, experiment tracking, official training experiments and final held-out test evaluation |
 | Person 2 - Juan Sebastian Ramirez Acuña | MobileNetV2 implementation, inference predictor, FastAPI, responsive web interface, Docker deployment, integration validation, reproducibility verification, API security improvements and integrated documentation |
 | Person 3 - Ferdous Pathan | Model evaluation and selection (per-class metrics, quality slices, one-time test-set guard), monitoring configuration and thresholds, operational alerts and response plan, monitoring report, incident simulation, GitHub Actions CI workflow, Makefile monitoring and evaluation targets, and the architecture diagram |
 
@@ -1046,3 +1147,7 @@ recorded outputs.
 - OpenAI ChatGPT:
 
   https://chatgpt.com/
+
+- Anthropic Claude:
+
+  https://claude.ai/
