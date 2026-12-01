@@ -28,7 +28,13 @@ dev = ["pytest", "ruff","httpx"]
 where = ["src"]
 
 [tool.setuptools.package-data]
-"plant_health.serving" = ["static/*.html", "static/*.css", "static/*.js"]
+"plant_health.serving" = [
+    "static/*.html",
+    "static/*.css",
+    "static/*.js",
+    "static/*.png",
+    "static/*.webmanifest",
+]
 
 [tool.ruff]
 line-length = 100

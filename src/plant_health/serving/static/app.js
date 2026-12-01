@@ -8,6 +8,10 @@ const SUPPORTED_TYPES = new Set([
 ]);
 
 const imageInput = document.getElementById("image-input");
+const cameraInput = document.getElementById("camera-input");
+const cameraButton = document.getElementById("camera-button");
+const galleryButton = document.getElementById("gallery-button");
+
 const imagePreview = document.getElementById("image-preview");
 const previewContainer = document.getElementById("preview-container");
 const fileName = document.getElementById("file-name");
@@ -52,13 +56,16 @@ function clearPreview() {
 function setLoading(isLoading) {
   analyzing = isLoading;
   analyzeButton.disabled = isLoading || selectedFile === null;
+  cameraButton.disabled = isLoading;
+  galleryButton.disabled = isLoading;
+  cameraInput.disabled = isLoading;
   analyzeButton.textContent = isLoading
     ? "Analyzing..."
     : "Analyze leaf";
   loadingMessage.hidden = !isLoading;
 }
 
-imageInput.addEventListener("change", () => {
+function handleImageSelection(event) {
   if (analyzing) {
     return;
   }
@@ -68,7 +75,9 @@ imageInput.addEventListener("change", () => {
   selectedFile = null;
   clearPreview();
 
-  const file = imageInput.files?.[0];
+  const input = event.currentTarget;
+  const file = input.files?.[0];
+  input.value = "";
 
   if (!file) {
     analyzeButton.disabled = true;
@@ -103,7 +112,13 @@ imageInput.addEventListener("change", () => {
   fileName.textContent = file.name;
   previewContainer.hidden = false;
   analyzeButton.disabled = false;
-});
+}
+
+imageInput.addEventListener("change", handleImageSelection);
+cameraInput.addEventListener("change", handleImageSelection);
+
+cameraButton.addEventListener("click", () => cameraInput.click());
+galleryButton.addEventListener("click", () => imageInput.click());
 
 function renderProbabilities(probabilities) {
   const container = document.getElementById("probabilities-list");
@@ -237,7 +252,9 @@ analyzeButton.addEventListener("click", async () => {
     });
   } catch (error) {
     showError(
-      error instanceof Error
+      error instanceof TypeError
+        ? "Cannot reach the prediction server. Check your connection and try again."
+        : error instanceof Error
         ? error.message
         : "An unexpected error occurred."
     );
@@ -252,3 +269,65 @@ window.addEventListener("pagehide", () => {
     URL.revokeObjectURL(previewUrl);
   }
 });
+
+
+const installButton = document.getElementById("install-button");
+const installHelp = document.getElementById("install-help");
+const connectionMessage = document.getElementById("connection-message");
+
+let deferredInstallPrompt = null;
+
+window.addEventListener("beforeinstallprompt", (event) => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  installButton.hidden = false;
+});
+
+installButton.addEventListener("click", async () => {
+  if (!deferredInstallPrompt) return;
+
+  const prompt = deferredInstallPrompt;
+  deferredInstallPrompt = null;
+  installButton.hidden = true;
+
+  try {
+    await prompt.prompt();
+  } catch {
+    installHelp.hidden = false;
+  }
+});
+
+function updateInstallationStatus() {
+  const standalone =
+    window.matchMedia("(display-mode: standalone)").matches ||
+    window.navigator.standalone === true;
+
+  if (standalone) {
+    installButton.hidden = true;
+    installHelp.textContent = "PlantHealth AI is installed.";
+  }
+}
+
+window.addEventListener("appinstalled", () => {
+  deferredInstallPrompt = null;
+  installButton.hidden = true;
+  installHelp.textContent = "PlantHealth AI is installed.";
+});
+
+function updateConnectionStatus() {
+  connectionMessage.hidden = navigator.onLine;
+}
+
+window.addEventListener("online", updateConnectionStatus);
+window.addEventListener("offline", updateConnectionStatus);
+
+updateConnectionStatus();
+updateInstallationStatus();
+
+if ("serviceWorker" in navigator && window.isSecureContext) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch((error) => {
+      console.warn("PWA registration failed:", error);
+    });
+  });
+}

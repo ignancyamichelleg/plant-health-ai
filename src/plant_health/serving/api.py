@@ -65,6 +65,14 @@ def create_app(predictor=None):
     def home():
         return FileResponse(static_dir / "index.html")
 
+    @app.get("/sw.js", include_in_schema=False)
+    def service_worker():
+        return FileResponse(
+            static_dir / "sw.js",
+            media_type="application/javascript",
+            headers={"Cache-Control": "no-cache"},
+        )
+
     @app.get("/health", response_model=HealthResponse)
     def health():
         return HealthResponse(
