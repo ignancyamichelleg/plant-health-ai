@@ -1151,3 +1151,99 @@ recorded outputs.
 - Anthropic Claude:
 
   https://claude.ai/
+
+## Progressive Web App (PWA)
+
+PlantHealth AI includes an installable, mobile-compatible Progressive
+Web App built with HTML, CSS and JavaScript and served by FastAPI.
+The enhancement reuses the existing selected baseline CNN, prediction
+endpoint, preprocessing, image-quality checks and monitoring pipeline.
+
+### Features
+
+- Responsive interface for desktop and smartphone screen sizes.
+- Dedicated camera capture control using the browser's native
+  file input with a rear-camera preference.
+- Separate gallery upload control and image preview.
+- Installable standalone application with dedicated application icons.
+- Prediction confidence, class probabilities and quality warnings.
+- Offline application-shell availability through a service worker.
+- Clear error messaging when the prediction server is unavailable.
+
+### Run locally
+
+From the repository root, with the Python environment activated
+and the official baseline model available:
+
+\`\`\`bash
+PLANT_HEALTH_MODEL_DIR=models/baseline_cnn \
+PLANT_HEALTH_REQUEST_LOG=logs/pwa/requests.jsonl \
+python -m uvicorn plant_health.serving.api:app \
+--host 127.0.0.1 --port 8003
+\`\`\`
+
+Open http://127.0.0.1:8003 in Chrome. Use the installation button
+or the browser's installation option when available.
+
+### Run with Docker
+
+\`\`\`bash
+docker build -t plant-health-ai:pwa-v1 .
+
+mkdir -p logs/pwa-docker
+
+docker run --rm \
+  --name plant-health-pwa-demo \
+  -p 127.0.0.1:8004:8000 \
+  -e PLANT_HEALTH_MODEL_DIR=/app/models/best \
+  -e PLANT_HEALTH_REQUEST_LOG=/app/logs/requests.jsonl \
+  -v "$(pwd)/models/baseline_cnn:/app/models/best:ro" \
+  -v "$(pwd)/logs/pwa-docker:/app/logs" \
+  plant-health-ai:pwa-v1
+\`\`\`
+
+Open http://127.0.0.1:8004.
+
+### Verification
+
+The PWA enhancement was verified on December 1, 2026.
+
+| Verification | Result |
+|---|---|
+| Existing regression suite | 82/82 passed |
+| Additional PWA tests | 10/10 passed |
+| Combined automated suite | 92/92 passed |
+| Docker-packaged PWA assets | 7/7 verified |
+| Docker live acceptance checks | 37/37 passed |
+| Desktop browser predictions | Passed |
+| Smartphone viewport emulation | Passed |
+| Standalone Chrome installation on macOS | Passed |
+| Offline interface and prediction failure handling | Passed |
+| Physical smartphone camera capture | Not tested |
+
+The three existing demonstration images reproduced their reference
+predictions within the acceptance tolerance. All three Docker
+prediction requests were recorded exactly once in the monitoring log.
+
+These checks establish deployment and inference consistency.
+They are not a new held-out model evaluation.
+
+### Limitations
+
+The application is a PWA rather than a native iOS or Android binary.
+Physical smartphone installation and camera capture have not been
+verified. Camera behavior depends on the device and browser.
+
+Service workers require a secure context, such as HTTPS or localhost.
+Access from a physical smartphone requires a reachable deployment;
+the local loopback addresses above are intended for desktop testing.
+
+The service worker caches only the application shell. Uploaded images,
+prediction responses and monitoring records are not cached by it.
+Inference requires a connection to the prediction server.
+
+JPEG, PNG and WebP images are supported, subject to the existing
+8 MiB upload and 25 megapixel limits. HEIC is not supported.
+
+The existing educational prototype security and model limitations
+remain applicable.

@@ -317,3 +317,83 @@ h3 {
     animation-duration: 0.01ms !important;
   }
 }
+
+
+/* Mobile camera and PWA interface */
+
+.photo-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.photo-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 140px;
+  padding: 18px 10px;
+  background: #f5faf5;
+  color: #14532d;
+  border: 2px solid #b6d8bf;
+  border-radius: 16px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.photo-option span {
+  font-size: 32px;
+}
+
+.photo-option small {
+  color: #61766a;
+  font-size: 12px;
+}
+
+.photo-option:hover:not(:disabled) {
+  background: #eaf6ed;
+  border-color: #27834a;
+}
+
+.photo-option:focus-visible {
+  outline: 3px solid #60a5fa;
+  outline-offset: 3px;
+}
+
+.photo-option:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.photo-formats {
+  text-align: center;
+  font-size: 12px;
+  color: #64776b;
+}
+
+.connection-message {
+  padding: 12px;
+  background: #fef3c7;
+  color: #92400e;
+  border-radius: 10px;
+  font-size: 14px;
+}
+
+.install-section p,
+.install-section small {
+  color: #64776b;
+  line-height: 1.6;
+  font-size: 14px;
+}
+
+@media (max-width: 360px) {
+  .photo-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .photo-option {
+    min-height: 100px;
+  }
+}

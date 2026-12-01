@@ -7,6 +7,11 @@
 
   <title>PlantHealth AI | Bean Leaf Disease Detection</title>
 
+  <link rel="icon" type="image/png" href="/static/icon-192.png">
+  <link rel="manifest" href="/static/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/static/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="stylesheet" href="/static/styles.css">
   <script src="/static/app.js" defer></script>
 </head>
@@ -33,24 +38,43 @@
         possible signs of disease.
       </p>
 
-      <label for="image-input" class="upload-area" id="upload-area">
-        <span class="upload-icon" aria-hidden="true">📷</span>
-        <span class="upload-title">Choose a leaf photo</span>
-        <span class="upload-hint">
-          Take a photo or select one from your device
-        </span>
-        <span class="upload-formats">
-          JPEG, PNG, WebP · Maximum 8 MB
-        </span>
-      </label>
+      <div class="photo-actions">
+        <button type="button" id="camera-button"
+                class="photo-option">
+          <span aria-hidden="true">📷</span>
+          <strong>Take a photo</strong>
+          <small>Use your device camera</small>
+        </button>
 
-      <input
-        type="file"
-        id="image-input"
-        accept="image/jpeg,image/png,image/webp"
-        aria-label="Select a bean leaf image"
-        hidden
-      >
+        <button type="button" id="gallery-button"
+                class="photo-option">
+          <span aria-hidden="true">🖼️</span>
+          <strong>Choose from gallery</strong>
+          <small>Select an existing image</small>
+        </button>
+      </div>
+
+      <input type="file" id="camera-input"
+             accept="image/jpeg,image/png,image/webp"
+             capture="environment"
+             aria-label="Take a bean leaf photograph"
+             hidden>
+
+      <input type="file" id="image-input"
+             accept="image/jpeg,image/png,image/webp"
+             aria-label="Select a bean leaf image"
+             hidden>
+
+      <p class="photo-formats">
+        JPEG, PNG, WebP · Maximum 8 MB
+      </p>
+
+      <p id="connection-message"
+         class="connection-message"
+         role="status" hidden>
+        You are offline. Connect to the prediction server
+        to analyze your leaf.
+      </p>
 
       <div class="image-preview" id="preview-container" hidden>
         <img id="image-preview" alt="Selected bean leaf photograph">
@@ -112,6 +136,23 @@
       </div>
 
       <p class="model-info" id="model-version"></p>
+    </section>
+
+    <section class="card install-section">
+      <h2>PlantHealth AI on your phone</h2>
+      <p>Install the app for convenient access.</p>
+      <button id="install-button"
+              class="primary-button" hidden>
+        Install PlantHealth AI
+      </button>
+      <p id="install-help">
+        On iPhone, open in Safari and use Share →
+        Add to Home Screen. On Android, use your
+        browser's Install app or Add to Home screen option.
+      </p>
+      <small>
+        Predictions require a connection to the server.
+      </small>
     </section>
 
     <footer class="app-footer">
