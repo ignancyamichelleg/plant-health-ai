@@ -515,6 +515,10 @@ The responsive web interface supports image submission,
 image preview, prediction results, class probabilities
 and quality or uncertainty feedback.
 
+**Intended input:** Upload clear images of bean leaves only.
+The current implementation does not automatically identify
+or reject other plant species or unrelated objects.
+
 ### Runtime configuration
 
 The supported environment variables are documented in
@@ -587,7 +591,10 @@ Prediction statuses are:
 | uncertain | Model confidence below the configured threshold |
 | low_quality | Image fails one or more quality thresholds |
 
-An `ok` status does not guarantee a correct classification.
+An `ok` status does not guarantee a correct classification
+or confirm that the submitted image contains a bean leaf.
+Technical file validation, image-quality measurements and
+confidence thresholds do not establish semantic input validity.
 
 ### Recorded prediction response
 
@@ -1030,6 +1037,10 @@ plant-health-ai/
 
 - The model supports only three predefined bean leaf
   categories and is not a general plant disease detector.
+- The classifier operates within a closed set of classes
+  and does not explicitly verify whether an image contains
+  a bean leaf. Other plant species and unrelated objects
+  may receive predictions, potentially with high confidence.
 - Held-out evaluation covers 128 images from the original
   dataset, rather than an independent external field dataset.
 - Bean rust recall remains a particular limitation, reaching
@@ -1079,6 +1090,65 @@ management, log retention policies and resource isolation.
 Broader field validation, delayed-label performance assessment,
 pinned dependency versions and a pinned dataset revision
 would strengthen reliability and reproducibility.
+
+### Proposed bean-leaf screening and out-of-distribution detection
+
+A proposed extension is a two-stage inference architecture
+that introduces a separate binary screening model before
+the existing disease classifier. Its purpose is to reduce
+the risk of producing disease predictions for unsupported
+inputs.
+
+The proposed inference workflow is:
+
+1. Apply the existing technical image validation safeguards.
+2. Estimate whether the submitted image contains a supported
+   bean leaf.
+3. Reject unsupported or uncertain inputs and request a
+   suitable image.
+4. Forward accepted images to the existing disease classifier.
+5. Monitor screening decisions, rejection rates and inference
+   latency.
+
+Implementation would require:
+
+- Representative labeled bean and non-bean images, including
+  healthy and diseased bean leaves, visually similar plant
+  species and unrelated objects.
+- Separate training, validation and test partitions with
+  appropriate leakage controls.
+- Transfer-learning experiments with configurations, metrics
+  and artifacts tracked through MLflow.
+- Validation-based selection of the screening acceptance
+  threshold.
+- Independent evaluation of false acceptance, false rejection
+  and end-to-end disease classification performance.
+- Integration with FastAPI, the PWA, Docker and the existing
+  monitoring pipeline.
+- Automated regression tests and deployment verification.
+
+False acceptance measures the proportion of unsupported
+images incorrectly accepted by the screening model. False
+rejection measures the proportion of legitimate bean-leaf
+images incorrectly rejected.
+
+The screening component would be independently versioned.
+Monitoring would include screening scores, rejection rates,
+model versions, prediction distributions and inference latency.
+
+The existing disease classification model and its official
+evaluation results would be preserved during initial
+development. The extended pipeline would require separate
+evaluation before deployment.
+
+A screening model would reduce, but not eliminate, the risk
+of accepting unfamiliar inputs.
+
+This extension is proposed future work. It has not been
+implemented, trained or experimentally evaluated in the
+current release. Representative negative examples and
+sufficient validation time are required before introducing
+this functionality.
 
 ## 15. Team contributions
 
@@ -1246,4 +1316,7 @@ JPEG, PNG and WebP images are supported, subject to the existing
 8 MiB upload and 25 megapixel limits. HEIC is not supported.
 
 The existing educational prototype security and model limitations
-remain applicable.
+remain applicable. In particular, the PWA does not verify whether
+an uploaded image contains a bean leaf. See
+[Section 14](#14-limitations-and-future-work) for the proposed
+input-screening extension.
